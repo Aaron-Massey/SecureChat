@@ -1,9 +1,6 @@
 services:
   backend:
-    image: securechat-backend:latest
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    image: ghcr.io/aaron-massey/securechat-backend:${IMAGE_TAG:-latest}
     ports:
       - "${BACKEND_PORT:-3000}:${BACKEND_PORT:-3000}"
     volumes:
@@ -13,10 +10,7 @@ services:
       - cloudflared_net
 
   frontend:
-    image: securechat-frontend:latest
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile
+    image: ghcr.io/aaron-massey/securechat-frontend:${IMAGE_TAG:-latest}
     depends_on:
       - backend
     ports:

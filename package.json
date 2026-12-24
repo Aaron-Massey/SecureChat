@@ -14,14 +14,7 @@
     "test": "concurrently \"npm run test --prefix backend\" \"npm run test --prefix frontend\"",
     "test:coverage": "concurrently \"npm run test:coverage --prefix backend\" \"npm run test:coverage --prefix frontend\"",
     "docker:sync": "node docker-sync-env.mjs",
-    "docker:up": "npm run docker:sync && docker compose up --build",
-    "docker:export": "npm run docker:sync && node docker-export.mjs",
-    "deploy:server": "node deploy-pi.mjs",
-    "deploy:pi": "node deploy-pi.mjs",
-    "deploy:git": "sh pi/deploy-git.sh",
-    "arcane:update": "sh pi/deploy-git.sh",
-    "server:update": "sh pi/update-containers.sh",
-    "pi:update": "sh pi/update-containers.sh"
+    "docker:up": "npm run docker:sync && docker compose -f docker-compose.yml -f docker-compose.build.yml up --build"
   },
   "repository": {
     "type": "git",

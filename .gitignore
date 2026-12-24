@@ -15,9 +15,6 @@ certs/*
 # Root dependencies
 node_modules/
 
-# Docker export artifacts
-exports/
-
 # IDE Files
 .idea/
 .vscode/
