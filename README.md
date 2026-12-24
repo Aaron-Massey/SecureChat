@@ -6,7 +6,7 @@
 [![Dependabot](https://img.shields.io/badge/Dependabot-Active-0277BD?logo=dependabot&logoColor=white)](https://github.com/Aaron-Massey/SecureChat/security/dependabot)
 
 
-SecureChat is a modern, end-to-end encrypted (E2EE) peer-to-peer (WebRTC) chat application built with Vue 3, Pinia, TypeScript, and an Express + Socket.IO signaling backend. It features cryptographic key ratcheting, file chunking, full Docker containerization, and automated deployment scripts for remote servers.
+SecureChat is a modern, end-to-end encrypted (E2EE) peer-to-peer (WebRTC) chat application built with Vue 3, Pinia, TypeScript, and an Express + Socket.IO signaling backend. It features cryptographic key ratcheting, file chunking, full Docker containerization, and automated multi-architecture container publishing to GitHub Container Registry (GHCR).
 
 ---
 
@@ -17,7 +17,7 @@ SecureChat is a modern, end-to-end encrypted (E2EE) peer-to-peer (WebRTC) chat a
 - **Configurable ICE/TURN Strategy**: Dynamic STUN/TURN server resolution via pluggable strategy patterns.
 - **Encrypted File Sharing**: File chunking and progressive encrypted transfer over WebRTC.
 - **Monorepo Architecture**: Clean separation between Vue 3 frontend workspace and Express/Socket.IO backend workspace.
-- **Docker & Server Ready**: Multi-architecture Docker builds (ARM64 & x86_64) and single-command automated SSH deployment.
+- **Docker & GHCR Ready**: Multi-architecture Docker images (ARM64 & x86_64) published automatically to GitHub Container Registry.
 
 ---
 
@@ -52,7 +52,7 @@ SecureChat incorporates several classic Gang of Four (GOF) design patterns:
 
 - **Node.js**: `^22.18.0` or `>=24.12.0`
 - **npm**: `^10.0.0` or newer
-- **Docker Desktop** *(optional)*: Required for Docker containerization and exporting container tarballs.
+- **Docker Desktop** *(optional)*: Required for running or building Docker containers locally.
 
 ---
 
@@ -86,7 +86,7 @@ SecureChat uses a dual-configuration approach: non-sensitive default settings ar
 
 2. **Configure environment variables in `.env` as needed**:
    - **TURN Server Credentials**: `TURN_SERVER_URL`, `TURN_USERNAME`, `TURN_PASSWORD`
-   - **Remote Server SSH Target**: `SERVER_HOST`, `SERVER_USER`, `SERVER_PATH`, `SERVER_PORT`, `SERVER_SSH_KEY` (or legacy `PI_*` keys)
+   - **Docker Image Tag**: `IMAGE_TAG` (defaults to `latest`)
    - **Port & Security Overrides**: `FRONTEND_PORT`, `BACKEND_PORT`, `CORS_ORIGIN`, `USE_HTTPS`
 
 ### Base Configuration (`config.json`)
@@ -181,11 +181,11 @@ SecureChat includes unit and integration tests written with [Vitest](https://vit
 
 ## Docker Containerization & Cloudflare Tunnel
 
-1. **Build and Run Containers**:
+1. **Build and Run Containers Locally**:
    ```bash
    npm run docker:up
    ```
-   *Syncs `.env` parameters and launches frontend (nginx) and backend containers via Docker Compose.*
+   *Syncs `.env` parameters and builds/launches frontend (nginx) and backend containers locally using `docker-compose.yml` and `docker-compose.build.yml`.*
 
 2. **Cloudflare Tunnel (`cloudflared`) Container Routing**:
    If you run `cloudflared` in a container on your server:
@@ -198,47 +198,31 @@ SecureChat includes unit and integration tests written with [Vitest](https://vit
      - **Frontend Web UI**: `http://frontend:80` (or `https://frontend:443`)
      - **Signaling Backend**: `http://backend:3000` (or `https://backend:3000`)
 
-3. **Export Images for Remote Deployment**:
-   ```bash
-   npm run docker:export
-   ```
-   *Builds multi-architecture Docker images and exports tarballs to `./exports/` for remote server deployment.*
-
 ---
 
-## Deploying to Remote Server
+## Deploying with GHCR
 
-### Option 1: Git Deployment with Arcane (Raspberry Pi PaaS)
-If you manage your Pi containers using [Arcane](https://github.com/arcane-app/arcane) or a similar Git-backed Docker UI:
+Pushing to `main` (or pushing a `v*` tag) triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds multi-architecture (`linux/amd64`, `linux/arm64`) images and pushes them to GitHub Container Registry:
 
-1. **Connect Repository**: Point Arcane to your Git repository (`https://github.com/Aaron-Massey/SecureChat.git`).
-2. **Compose Detection**: Arcane will automatically detect `docker-compose.yml` in the root directory.
-3. **Environment Variables**: Configure non-default ports or secrets (e.g. `BACKEND_PORT`, `FRONTEND_PORT`, TURN settings) in Arcane's stack environment variables or via `.env`.
-4. **Deploy & Update**: Arcane will pull updates from `main` and execute `docker compose up --build -d`.
-   - Alternatively, execute `npm run deploy:git` (or `sh pi/deploy-git.sh`) on the server after pulling code via Git.
+- `ghcr.io/aaron-massey/securechat-backend:latest`
+- `ghcr.io/aaron-massey/securechat-frontend:latest`
 
-### Option 2: Automated SSH & Docker Tarball Deployment
-Ensure your `.env` contains your server's connection details (`SERVER_HOST`, `SERVER_USER`, etc.), then execute:
+Images are also tagged with the commit SHA (and release tag on `v*` pushes). To pin a specific version, set `IMAGE_TAG` in `.env`.
+
+### Option 1: Docker Compose (Any Server / Raspberry Pi)
+Copy `docker-compose.yml`, `.env`, and your `certs/` directory to your server, then run:
 ```bash
-npm run deploy:server
-```
-*Or build and export tarballs manually:*
-```bash
-npm run docker:export
-```
-*You can also pass dynamic CLI flags:*
-```bash
-npm run deploy:server -- --host=192.168.1.50 --user=deploy --port=22
+docker compose pull && docker compose up -d
 ```
 
-### Option 3: Manual Tarball Container Update Script
-If tarball images (`backend-image.tar`, `frontend-image.tar`) have been copied to your target server:
-```bash
-npm run server:update
-```
-*(or run `sh pi/update-containers.sh` directly on the server).*
+### Option 2: Git Deployment with Arcane
+If you manage your containers using [Arcane](https://github.com/arcane-app/arcane) or a similar Docker UI:
 
-### Option 4: GitHub Actions CI/CD
-Add `SERVER_HOST`, `SERVER_USER`, and `SERVER_SSH_KEY` to your repository Secrets on GitHub. Pushing to `main` will automatically build Docker images and deploy updates to your remote server.
+1. **Connect Repository**: Point Arcane to `https://github.com/Aaron-Massey/SecureChat.git`.
+2. **Compose Detection**: Arcane will detect `docker-compose.yml` in the root directory, which pulls pre-built images from GHCR.
+3. **Environment Variables**: Configure non-default ports, `IMAGE_TAG`, `DOCKER_NETWORK`, or secrets in Arcane's stack environment variables or via `.env`.
+4. **Update**: Pull the latest GHCR images and redeploy the stack from Arcane.
+
+> **Note**: If the GHCR packages are private, authenticate on your server first with `docker login ghcr.io` using a GitHub Personal Access Token (`read:packages` scope), or set the package visibility to **Public** in GitHub package settings.
 
 ---
