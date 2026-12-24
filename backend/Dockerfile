@@ -9,7 +9,7 @@ COPY frontend/package.json ./frontend/
 
 RUN npm ci --workspace=backend
 
-COPY backend/ ./
+COPY backend/ ./backend/
 
 RUN npm run build --workspace=backend
 
