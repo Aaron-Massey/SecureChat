@@ -3,28 +3,32 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 COPY config.json ./config.json
-COPY backend/package*.json ./backend/
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
 
-WORKDIR /app/backend
-RUN npm install
+RUN npm ci --workspace=backend
 
 COPY backend/ ./
 
-RUN npm run build
+RUN npm run build --workspace=backend
 
 FROM node:22-alpine AS runtime
 
-RUN apk update && apk upgrade --no-cache && npm install -g npm@latest
+RUN apk update && apk upgrade --no-cache
 
-WORKDIR /app/backend
+WORKDIR /app
 ENV NODE_ENV=production
 
-COPY backend/package*.json ./
-RUN npm install --omit=dev && npm cache clean --force
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
+RUN npm ci --workspace=backend --omit=dev && npm cache clean --force
 
 COPY --from=build /app/config.json /app/config.json
-COPY --from=build /app/backend/dist ./dist
+COPY --from=build /app/backend/dist /app/backend/dist
 
+WORKDIR /app/backend
 EXPOSE 3000
 
 CMD ["node", "dist/index.js"]

@@ -5,14 +5,15 @@ WORKDIR /app
 COPY config.json ./config.json
 COPY .env* ./
 COPY shared/ ./shared/
-COPY frontend/package*.json ./frontend/
+COPY package.json package-lock.json ./
+COPY frontend/package.json ./frontend/
+COPY backend/package.json ./backend/
 
-WORKDIR /app/frontend
-RUN npm install
+RUN npm ci --workspace=frontend
 
 COPY frontend/ ./
 
-RUN npm run build
+RUN npm run build --workspace=frontend
 
 FROM nginx:1.27-alpine AS runtime
 
