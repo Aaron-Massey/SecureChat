@@ -23,11 +23,13 @@ COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 
-RUN npm ci --workspace=backend --omit=dev --ignore-scripts
+RUN npm ci --workspace=backend --omit=dev --omit=optional --ignore-scripts
 
 FROM node:22-alpine AS runtime
 
-RUN apk update && apk upgrade --no-cache
+RUN apk update && apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 WORKDIR /app
 ENV NODE_ENV=production
