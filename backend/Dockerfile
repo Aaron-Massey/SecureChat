@@ -40,4 +40,7 @@ COPY --from=build /app/backend/dist /app/backend/dist
 WORKDIR /app/backend
 EXPOSE 3000
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD node -e "import('./dist/config.js').then(async ({loadConfig}) => { const port = loadConfig().BACKEND_PORT; const check = (m, o) => new Promise((res, rej) => { const req = m.get({ ...o, hostname: '127.0.0.1', port, path: '/', timeout: 3000 }, r => { r.resume(); r.statusCode === 200 ? res() : rej(new Error(r.statusCode)); }); req.on('timeout', () => req.destroy(new Error('timeout'))); req.on('error', rej); }); try { await check(await import('node:https'), { rejectUnauthorized: false }); } catch { await check(await import('node:http'), {}); } }).catch(() => process.exit(1));"
+
 CMD ["node", "dist/index.js"]
